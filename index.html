@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e0d">
+<title>SPECTRA — カラーチャート</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#0a0e0d;
+  --panel:#111716;
+  --panel-2:#0d1211;
+  --line:#1f2b28;
+  --line-2:#2c3d39;
+  --txt:#cfe3dc;
+  --txt-dim:#6f8a82;
+  --txt-faint:#43564f;
+  --crt:#3ddc97;
+  --crt-dim:#1d6e56;
+  --amber:#e8b84b;
+  --mono:'SFMono-Regular',ui-monospace,'Menlo','Consolas','Liberation Mono',monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{background:var(--bg);color:var(--txt);font-family:var(--sans);}
+body{
+  min-height:100vh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background-image:repeating-linear-gradient(0deg,rgba(61,220,151,.015) 0 1px,transparent 1px 3px);
+  line-height:1.6;
+}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 64px;}
+
+/* header */
+.hd{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:22px;}
+.logo{font-family:var(--mono);font-size:20px;letter-spacing:.22em;color:var(--crt);font-weight:600;}
+.logo b{color:var(--txt);font-weight:600;}
+.tag{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--txt-faint);text-transform:uppercase;margin-left:auto;}
+
+/* tabs */
+.tabs{display:flex;gap:6px;margin-bottom:24px;}
+.tab{
+  flex:1;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  padding:9px 6px;background:var(--panel-2);border:1px solid var(--line);color:var(--txt-dim);
+  border-radius:7px;cursor:pointer;transition:.12s;text-align:center;
+}
+.tab:hover{border-color:var(--line-2);color:var(--txt);}
+.tab.on{background:var(--panel);border-color:var(--crt-dim);color:var(--crt);}
+
+.sectlabel{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--txt-faint);margin-bottom:11px;}
+.view{display:none;}
+.view.on{display:block;animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+/* mood pills */
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;}
+.pill{
+  display:flex;align-items:center;gap:8px;font-family:var(--sans);font-size:13px;
+  background:var(--panel-2);border:1px solid var(--line);color:var(--txt);
+  border-radius:22px;padding:7px 15px 7px 9px;cursor:pointer;transition:.12s;
+}
+.pill:hover{border-color:var(--line-2);}
+.pill.on{border-color:var(--crt);background:var(--panel);}
+.pill .dot{width:14px;height:14px;border-radius:50%;flex:none;}
+
+/* controls row */
+.ctrl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px;}
+.ctrl label{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--txt-dim);text-transform:uppercase;}
+input[type=color]{width:42px;height:36px;padding:2px;background:var(--panel);border:1px solid var(--line-2);border-radius:7px;cursor:pointer;}
+input[type=text].hexin{
+  width:100px;font-family:var(--mono);font-size:13px;text-transform:uppercase;letter-spacing:.05em;
+  background:var(--panel-2);border:1px solid var(--line);color:var(--txt);border-radius:7px;padding:8px 10px;
+}
+input[type=text].hexin:focus{outline:none;border-color:var(--crt-dim);}
+.btn{
+  font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  background:var(--panel);border:1px solid var(--line-2);color:var(--txt);
+  border-radius:7px;padding:9px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:.12s;
+}
+.btn:hover{border-color:var(--crt-dim);color:var(--crt);}
+.btn:active{transform:scale(.97);}
+
+/* palette */
+.palette{display:flex;gap:8px;align-items:flex-start;margin-bottom:26px;}
+.swrap{min-width:0;}
+.sw{height:78px;border-radius:8px;display:flex;align-items:flex-end;padding:8px;cursor:pointer;border:1px solid rgba(255,255,255,.06);transition:transform .1s;}
+.sw:active{transform:scale(.97);}
+.sw code{font-family:var(--mono);font-size:10px;letter-spacing:.03em;}
+.srole{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--txt-dim);text-align:center;margin-top:6px;text-transform:uppercase;}
+
+/* scheme cards (chart view) */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:8px;}
+.scard{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+.sbars{display:flex;height:48px;}
+.sbar{flex:1;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;font-family:var(--mono);font-size:9px;cursor:pointer;}
+.smeta{padding:9px 12px 11px;}
+.sname{font-size:13px;color:var(--txt);margin-bottom:7px;}
+.sname span{font-family:var(--mono);font-size:10px;color:var(--txt-faint);letter-spacing:.06em;}
+.mtags{display:flex;flex-wrap:wrap;gap:5px;}
+.mtag{font-family:var(--sans);font-size:11px;padding:2px 9px;border-radius:18px;}
+
+/* preview */
+.pvgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:8px;}
+.pvbox{border-radius:11px;padding:16px;border:1px solid var(--line);}
+.pvlabel{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:.65;margin-bottom:11px;}
+.pvbtn{border:none;border-radius:8px;padding:10px 16px;font-size:14px;width:100%;cursor:pointer;font-family:var(--sans);}
+.pvchip{font-size:11px;padding:3px 11px;border-radius:18px;font-family:var(--sans);}
+
+/* contrast */
+.cgrid{display:flex;flex-direction:column;gap:9px;}
+.crow{display:flex;align-items:center;gap:12px;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:11px 13px;}
+.cswatch{width:52px;height:38px;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;}
+.cinfo{flex:1;min-width:0;}
+.cpair{font-family:var(--mono);font-size:11px;color:var(--txt-dim);letter-spacing:.04em;}
+.cratio{font-family:var(--mono);font-size:16px;color:var(--txt);margin-top:2px;}
+.cbadge{font-family:var(--mono);font-size:10px;letter-spacing:.08em;padding:4px 9px;border-radius:5px;flex:none;text-transform:uppercase;}
+.pass{background:rgba(61,220,151,.12);color:var(--crt);border:1px solid var(--crt-dim);}
+.warn{background:rgba(232,184,75,.1);color:var(--amber);border:1px solid #6e561d;}
+.fail{background:rgba(255,90,90,.1);color:#ff7a7a;border:1px solid #6e2424;}
+
+/* export */
+.exrow{display:flex;gap:8px;margin-bottom:14px;}
+.extab{flex:1;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:9px;background:var(--panel-2);border:1px solid var(--line);color:var(--txt-dim);border-radius:7px;cursor:pointer;text-align:center;}
+.extab.on{border-color:var(--crt-dim);color:var(--crt);background:var(--panel);}
+.code{
+  position:relative;background:#070a09;border:1px solid var(--line);border-radius:9px;
+  padding:15px;font-family:var(--mono);font-size:12px;line-height:1.75;color:var(--txt);
+  white-space:pre;overflow-x:auto;letter-spacing:.02em;
+}
+.copy{position:absolute;top:9px;right:9px;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;background:var(--panel);border:1px solid var(--line-2);color:var(--txt-dim);border-radius:5px;padding:6px 10px;cursor:pointer;}
+.copy:hover{color:var(--crt);border-color:var(--crt-dim);}
+
+/* saved */
+.saved{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px;}
+.scard2{background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:11px;cursor:pointer;transition:.12s;}
+.scard2:hover{border-color:var(--line-2);}
+.sminibars{display:flex;height:26px;border-radius:5px;overflow:hidden;margin-bottom:8px;}
+.sminibars i{flex:1;}
+.sname2{font-family:var(--mono);font-size:11px;color:var(--txt);letter-spacing:.04em;display:flex;justify-content:space-between;align-items:center;}
+.del{color:var(--txt-faint);font-family:var(--mono);font-size:13px;cursor:pointer;padding:0 4px;}
+.del:hover{color:#ff7a7a;}
+.empty{font-family:var(--mono);font-size:11px;color:var(--txt-faint);letter-spacing:.06em;padding:14px 0;}
+
+.foot{margin-top:40px;border-top:1px solid var(--line);padding-top:14px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--txt-faint);text-align:center;text-transform:uppercase;}
+
+@media(max-width:480px){
+  .palette{flex-wrap:wrap;}
+  .swrap{flex:1 1 28%;}
+  .tab{font-size:10px;letter-spacing:.06em;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hd">
+    <div class="logo">SPECTRA<b>.</b></div>
+    <div class="tag" id="clock">color · chart</div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab on" data-v="build">配色を作る</div>
+    <div class="tab" data-v="chart">チャート</div>
+    <div class="tab" data-v="contrast">読みやすさ</div>
+    <div class="tab" data-v="export">書き出し</div>
+  </div>
+
+  <!-- ============ BUILD (逆引き) ============ -->
+  <section class="view on" id="v-build">
+    <div class="sectlabel">どんな印象にしたい</div>
+    <div class="pills" id="pills"></div>
+
+    <div class="ctrl">
+      <label>base</label>
+      <input type="color" id="base" value="#1D9E75">
+      <input type="text" class="hexin" id="hex" value="#1D9E75" maxlength="7">
+      <button class="btn" id="shuffle">↻ 別パターン</button>
+      <button class="btn" id="save">★ 保存</button>
+    </div>
+
+    <div class="sectlabel">完成パレット <span style="color:var(--txt-faint);text-transform:none;letter-spacing:0;">— タップでコピー</span></div>
+    <div class="palette" id="palette"></div>
+
+    <div class="sectlabel">UIプレビュー</div>
+    <div class="pvgrid" id="preview"></div>
+
+    <div class="sectlabel" style="margin-top:24px;">保存したパレット</div>
+    <div id="savedList"></div>
+  </section>
+
+  <!-- ============ CHART (配色パターン総覧) ============ -->
+  <section class="view" id="v-chart">
+    <div class="sectlabel">このベース色の配色パターン</div>
+    <div class="grid" id="schemes"></div>
+  </section>
+
+  <!-- ============ CONTRAST ============ -->
+  <section class="view" id="v-contrast">
+    <div class="sectlabel">文字 × 背景 のコントラスト比（WCAG）</div>
+    <div class="cgrid" id="contrast"></div>
+    <div style="font-family:var(--mono);font-size:10px;color:var(--txt-faint);letter-spacing:.05em;margin-top:14px;line-height:1.9;">
+      AA = 本文4.5:1 / 大文字3:1 以上で合格。<br>AAA = より厳しい基準（本文7:1）。
+    </div>
+  </section>
+
+  <!-- ============ EXPORT ============ -->
+  <section class="view" id="v-export">
+    <div class="sectlabel">書き出し形式</div>
+    <div class="exrow">
+      <div class="extab on" data-x="css">CSS変数</div>
+      <div class="extab" data-x="json">JSON</div>
+    </div>
+    <div class="code"><button class="copy" id="copyBtn">copy</button><span id="exContent"></span></div>
+    <div style="font-family:var(--mono);font-size:10px;color:var(--txt-faint);letter-spacing:.05em;margin-top:14px;line-height:1.9;">
+      CSS変数 → 自分のHTML/PWAの先頭に貼れば即反映。<br>JSON → 他ツールやClaude Codeへの受け渡し用。
+    </div>
+  </section>
+
+  <div class="foot">SPECTRA · SIDE_B</div>
+</div>
+
+<script>
+/* ---------- color math ---------- */
+function hslToHex(h,s,l){
+  h=(h%360+360)%360;s=Math.max(0,Math.min(100,s))/100;l=Math.max(0,Math.min(100,l))/100;
+  const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;let r,g,b;
+  if(h<60){r=c;g=x;b=0;}else if(h<120){r=x;g=c;b=0;}else if(h<180){r=0;g=c;b=x;}
+  else if(h<240){r=0;g=x;b=c;}else if(h<300){r=x;g=0;b=c;}else{r=c;g=0;b=x;}
+  const f=v=>Math.round((v+m)*255).toString(16).padStart(2,'0');
+  return '#'+f(r)+f(g)+f(b);
+}
+function hexToRgb(hex){hex=hex.replace('#','');if(hex.length===3)hex=hex.split('').map(c=>c+c).join('');
+  return [parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16)];}
+function hexToHsl(hex){let[r,g,b]=hexToRgb(hex).map(v=>v/255);
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h,s,l=(mx+mn)/2;
+  if(mx===mn){h=s=0;}else{const d=mx-mn;s=l>0.5?d/(2-mx-mn):d/(mx+mn);
+    switch(mx){case r:h=(g-b)/d+(g<b?6:0);break;case g:h=(b-r)/d+2;break;default:h=(r-g)/d+4;}h/=6;}
+  return [h*360,s*100,l*100];}
+function relLum(hex){const a=hexToRgb(hex).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});
+  return .2126*a[0]+.7152*a[1]+.0722*a[2];}
+function contrast(a,b){const l1=relLum(a),l2=relLum(b);return ((Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05));}
+function textOn(hex){
+  /* 黒寄り・白寄りどちらが読みやすいか実コントラストで選ぶ */
+  const dark='#11181a',light='#ffffff';
+  return contrast(dark,hex)>=contrast(light,hex)?dark:light;
+}
+
+/* ---------- mood recipes ---------- */
+const recipes={
+  '楽しい':   {hues:[42,55,28],s:88,l:58,scheme:'triad',off:120,sch:'トライアド',accentWord:'遊び心'},
+  'クール':   {hues:[205,215,225],s:68,l:52,scheme:'analog',off:30,sch:'類似色',accentWord:'知的'},
+  'モダン':   {hues:[220,210,200],s:10,l:32,scheme:'mono',off:0,sch:'モノクロ',accentWord:'洗練'},
+  '可愛い':   {hues:[340,350,320],s:65,l:74,scheme:'analog',off:25,sch:'類似色',accentWord:'甘い'},
+  '都会的':   {hues:[250,235,260],s:14,l:42,scheme:'comp',off:180,sch:'補色',accentWord:'シック'},
+  'ナチュラル':{hues:[95,80,110],s:42,l:54,scheme:'analog',off:35,sch:'類似色',accentWord:'素朴'},
+  '高級':     {hues:[280,300,265],s:32,l:30,scheme:'split',off:160,sch:'スプリット補色',accentWord:'上質'},
+  '情熱的':   {hues:[5,15,350],s:80,l:52,scheme:'comp',off:180,sch:'補色',accentWord:'ダイナミック'}
+};
+const moodKeys=Object.keys(recipes);
+
+let curMood='楽しい', curBase=null, variant=0, P=null;
+
+function buildPalette(mood, baseHex){
+  const r=recipes[mood];let h,s,l;
+  if(baseHex){[h,s,l]=hexToHsl(baseHex);}
+  else{const i=variant%r.hues.length;h=r.hues[i];s=r.s;l=r.l;}
+  const main=hslToHex(h,s,l);
+  let sub,accent;
+  if(r.scheme==='mono'){sub=hslToHex(h,Math.max(6,s-4),Math.min(80,l+22));accent=hslToHex(h,Math.min(70,s+25),Math.max(28,l-10));}
+  else if(r.scheme==='analog'){sub=hslToHex(h+r.off,s,Math.min(82,l+8));accent=hslToHex(h-r.off,Math.min(90,s+12),l);}
+  else{sub=hslToHex(h+r.off*0.5,Math.max(15,s-18),Math.min(86,l+18));accent=hslToHex(h+r.off,s,l);}
+  const dark=l<38&&s<40;
+  const bg=dark?hslToHex(h,Math.min(s,22),16):hslToHex(h,Math.min(s,18),96);
+  const text=dark?hslToHex(h,12,90):hslToHex(h,Math.min(s,60),Math.max(18,l-30));
+  return {mood,main,sub,accent,bg,text,dark,
+    roles:[{key:'main',hex:main},{key:'sub',hex:sub},{key:'accent',hex:accent},{key:'bg',hex:bg},{key:'text',hex:text}]};
+}
+
+/* ---------- mood words for chart ---------- */
+function hueWord(h){h=(h%360+360)%360;
+  if(h<20||h>=345)return'情熱';if(h<45)return'暖か';if(h<70)return'陽気';
+  if(h<160)return'ナチュラル';if(h<200)return'爽やか';if(h<255)return'クール';
+  if(h<290)return'上品';return'華やか';}
+function moodWords(hex,type){const[h,s,l]=hexToHsl(hex);const out=[];
+  if(s<18){out.push('ミニマル');out.push(l<45?'シック':'クリーン');}
+  else if(s<45){out.push(l<45?'落ち着き':'やわらか');out.push('上品');}
+  else{if(l>68)out.push('ポップ');else if(l<40)out.push('深み');else out.push('鮮やか');}
+  if(l>72&&s>40)out.push('可愛い');if(l<35)out.push('高級');
+  out.push(hueWord(h));
+  const t={comp:'ダイナミック',analog:'おだやか',triad:'遊び心',mono:'洗練',tetrad:'にぎやか',split:'上品'};
+  if(t[type])out.push(t[type]);
+  return [...new Set(out)].slice(0,3);}
+function moodColor(hex){const[h,s,l]=hexToHsl(hex);return{bg:hslToHex(h,Math.min(s,55),22),fg:hslToHex(h,Math.min(s+15,80),72)};}
+
+function schemesFor(hex){const[h,s,l]=hexToHsl(hex);return[
+  {name:'補色',type:'comp',sch:'コントラスト強め',cols:[hex,hslToHex(h+180,s,l)]},
+  {name:'類似色',type:'analog',sch:'まとまり',cols:[hslToHex(h-30,s,l),hex,hslToHex(h+30,s,l)]},
+  {name:'トライアド',type:'triad',sch:'バランス',cols:[hex,hslToHex(h+120,s,l),hslToHex(h+240,s,l)]},
+  {name:'スプリット補色',type:'split',sch:'メリハリ',cols:[hex,hslToHex(h+150,s,l),hslToHex(h+210,s,l)]},
+  {name:'モノクロ',type:'mono',sch:'統一感',cols:[hslToHex(h,s,Math.max(18,l-28)),hex,hslToHex(h,Math.max(10,s-15),Math.min(92,l+24))]},
+  {name:'テトラード',type:'tetrad',sch:'にぎやか',cols:[hex,hslToHex(h+90,s,l),hslToHex(h+180,s,l),hslToHex(h+270,s,l)]}
+];}
+
+/* ---------- renderers ---------- */
+function renderPills(){
+  document.getElementById('pills').innerHTML=moodKeys.map(k=>{
+    const rep=hslToHex(recipes[k].hues[0],recipes[k].s,recipes[k].l);
+    return `<div class="pill${k===curMood?' on':''}" data-k="${k}"><span class="dot" style="background:${rep}"></span>${k}</div>`;
+  }).join('');
+  document.querySelectorAll('#pills .pill').forEach(p=>p.onclick=()=>{curMood=p.dataset.k;curBase=null;variant=0;refresh();});
+}
+function renderPalette(){
+  document.getElementById('palette').innerHTML=P.roles.map(r=>{
+    const big=r.key==='main';
+    return `<div class="swrap" style="flex:${big?2:1}">
+      <div class="sw" data-hex="${r.hex}" style="background:${r.hex}"><code style="color:${textOn(r.hex)}">${r.hex.toUpperCase()}</code></div>
+      <div class="srole">${r.key}</div></div>`;
+  }).join('');
+  document.querySelectorAll('#palette .sw').forEach(s=>s.onclick=()=>copyText(s.dataset.hex.toUpperCase(),s));
+}
+function renderPreview(){
+  const {main,sub,accent,bg,text,dark}=P;
+  const onMain=textOn(main),onAcc=textOn(accent);
+  const cardBg=dark?sub:'#ffffff',border=dark?'rgba(255,255,255,.12)':main+'33';
+  const el=document.getElementById('preview');
+  el.innerHTML=`
+  <div class="pvbox" style="background:${bg};border-color:${border}">
+    <div class="pvlabel" style="color:${text}">button</div>
+    <button class="pvbtn" style="background:${main};color:${onMain};margin-bottom:8px">主アクション</button>
+    <button class="pvbtn" style="background:${accent};color:${onAcc}">アクセント</button>
+  </div>
+  <div class="pvbox" style="background:${cardBg};border-color:${border}">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <div style="width:34px;height:34px;border-radius:50%;background:${main};color:${onMain};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">A</div>
+      <div style="font-size:14px;font-weight:600;color:${text}">カード見出し</div></div>
+    <div style="font-size:13px;line-height:1.6;color:${text};opacity:.82">この印象で全色を組んでいます。</div>
+    <div style="margin-top:10px;display:flex;gap:6px">
+      <span class="pvchip" style="background:${sub};color:${textOn(sub)}">サブ</span>
+      <span class="pvchip" style="background:${accent};color:${onAcc}">アクセント</span></div>
+  </div>
+  <div class="pvbox" style="background:${bg};border-color:${border}">
+    <div class="pvlabel" style="color:${text}">text</div>
+    <div style="font-size:15px;font-weight:600;color:${text};margin-bottom:6px">見出しテキスト</div>
+    <div style="font-size:13px;line-height:1.7;color:${text};opacity:.9">本文に <a style="color:${accent};text-decoration:none;border-bottom:1px solid ${accent}80">リンク</a> を置いた状態。</div>
+  </div>
+  <div class="pvbox" style="background:${main};border-color:${main}">
+    <div class="pvlabel" style="color:${onMain}">header</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;color:${onMain}">
+      <div style="font-size:15px;font-weight:600">BRAND</div>
+      <div style="display:flex;gap:14px;font-size:13px;opacity:.9"><span>Home</span><span>About</span><span style="border-bottom:2px solid ${onMain}">Menu</span></div>
+    </div></div>`;
+}
+function renderSchemes(){
+  const list=schemesFor(P.main);
+  document.getElementById('schemes').innerHTML=list.map(sc=>{
+    const bars=sc.cols.map(c=>`<div class="sbar" data-hex="${c}" style="background:${c};color:${textOn(c)}">${c.toUpperCase()}</div>`).join('');
+    const w=moodWords(sc.cols[0],sc.type);const mc=moodColor(sc.cols[0]);
+    const tags=w.map(x=>`<span class="mtag" style="background:${mc.bg};color:${mc.fg}">${x}</span>`).join('');
+    return `<div class="scard"><div class="sbars">${bars}</div>
+      <div class="smeta"><div class="sname">${sc.name} <span>· ${sc.sch}</span></div><div class="mtags">${tags}</div></div></div>`;
+  }).join('');
+  document.querySelectorAll('#schemes .sbar').forEach(b=>b.onclick=()=>copyText(b.dataset.hex.toUpperCase(),b));
+}
+function renderContrast(){
+  const {main,sub,accent,bg,text}=P;
+  const pairs=[
+    {fg:text,bg:bg,label:'文字 / 背景'},
+    {fg:textOn(main),bg:main,label:'ボタン文字 / メイン'},
+    {fg:textOn(accent),bg:accent,label:'文字 / アクセント'},
+    {fg:accent,bg:bg,label:'リンク / 背景'},
+    {fg:textOn(sub),bg:sub,label:'文字 / サブ'}
+  ];
+  document.getElementById('contrast').innerHTML=pairs.map(p=>{
+    const r=contrast(p.fg,p.bg);const rr=Math.round(r*100)/100;
+    let cls,txt;
+    if(r>=7){cls='pass';txt='AAA';}else if(r>=4.5){cls='pass';txt='AA';}
+    else if(r>=3){cls='warn';txt='大文字のみ';}else{cls='fail';txt='不足';}
+    return `<div class="crow">
+      <div class="cswatch" style="background:${p.bg};color:${p.fg}">Aa</div>
+      <div class="cinfo"><div class="cpair">${p.label}</div><div class="cratio">${rr.toFixed(2)} : 1</div></div>
+      <div class="cbadge ${cls}">${txt}</div></div>`;
+  }).join('');
+}
+
+/* ---------- export ---------- */
+let exMode='css';
+function exportText(){
+  const {mood,main,sub,accent,bg,text}=P;
+  if(exMode==='css'){
+    return `:root{\n  /* ${mood} */\n  --main:   ${main.toUpperCase()};\n  --sub:    ${sub.toUpperCase()};\n  --accent: ${accent.toUpperCase()};\n  --bg:     ${bg.toUpperCase()};\n  --text:   ${text.toUpperCase()};\n}`;
+  }
+  return JSON.stringify({mood,main:main.toUpperCase(),sub:sub.toUpperCase(),accent:accent.toUpperCase(),bg:bg.toUpperCase(),text:text.toUpperCase()},null,2);
+}
+function renderExport(){document.getElementById('exContent').textContent=exportText();}
+
+/* ---------- saved (localStorage) ---------- */
+const LS='spectra_saved_v1';
+function getSaved(){try{return JSON.parse(localStorage.getItem(LS))||[];}catch(e){return [];}}
+function setSaved(a){localStorage.setItem(LS,JSON.stringify(a));}
+function savePalette(){
+  const a=getSaved();const cnt=a.filter(x=>x.mood===P.mood).length;
+  a.unshift({name:`${P.mood}${cnt?'_'+(cnt+1):''}`,mood:P.mood,main:P.main,sub:P.sub,accent:P.accent,bg:P.bg,text:P.text});
+  setSaved(a.slice(0,24));renderSaved();
+}
+function renderSaved(){
+  const a=getSaved();const el=document.getElementById('savedList');
+  if(!a.length){el.innerHTML='<div class="empty">まだ保存なし。★保存で貯まる。</div>';return;}
+  el.innerHTML='<div class="saved">'+a.map((p,i)=>{
+    const bars=[p.main,p.sub,p.accent,p.bg,p.text].map(c=>`<i style="background:${c}"></i>`).join('');
+    return `<div class="scard2" data-i="${i}"><div class="sminibars">${bars}</div>
+      <div class="sname2"><span data-load="${i}">${p.name}</span><span class="del" data-del="${i}">✕</span></div></div>`;
+  }).join('')+'</div>';
+  el.querySelectorAll('[data-load]').forEach(s=>s.onclick=()=>{
+    const p=getSaved()[+s.dataset.load];curBase=p.main;curMood=p.mood;refresh();window.scrollTo({top:0,behavior:'smooth'});});
+  el.querySelectorAll('[data-del]').forEach(s=>s.onclick=(e)=>{e.stopPropagation();const a=getSaved();a.splice(+s.dataset.del,1);setSaved(a);renderSaved();});
+}
+
+/* ---------- utils ---------- */
+function copyText(t,node){
+  navigator.clipboard?.writeText(t);
+  if(node){const o=node.querySelector('code')?node.querySelector('code').textContent:node.textContent;
+    const tgt=node.querySelector('code')||node;const prev=tgt.textContent;tgt.textContent='copied';
+    setTimeout(()=>tgt.textContent=prev,700);}
+}
+
+/* ---------- tabs ---------- */
+function switchView(v){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  if(v==='chart')renderSchemes();
+  if(v==='contrast')renderContrast();
+  if(v==='export')renderExport();
+}
+
+/* ---------- refresh ---------- */
+function refresh(){
+  P=buildPalette(curMood,curBase);
+  renderPills();renderPalette();renderPreview();renderSaved();
+  document.getElementById('base').value=P.main;
+  document.getElementById('hex').value=P.main.toUpperCase();
+  const active=document.querySelector('.tab.on').dataset.v;
+  if(active==='chart')renderSchemes();
+  if(active==='contrast')renderContrast();
+  if(active==='export')renderExport();
+}
+
+/* ---------- bind ---------- */
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>switchView(t.dataset.v));
+document.getElementById('shuffle').onclick=()=>{variant++;curBase=null;refresh();};
+document.getElementById('save').onclick=savePalette;
+document.getElementById('base').addEventListener('input',e=>{curBase=e.target.value;refresh();});
+document.getElementById('hex').addEventListener('input',e=>{let v=e.target.value.trim();if(!v.startsWith('#'))v='#'+v;if(/^#[0-9a-fA-F]{6}$/.test(v)){curBase=v;refresh();}});
+document.querySelectorAll('.extab').forEach(x=>x.onclick=()=>{exMode=x.dataset.x;document.querySelectorAll('.extab').forEach(e=>e.classList.toggle('on',e===x));renderExport();});
+document.getElementById('copyBtn').onclick=function(){copyText(exportText());this.textContent='copied';setTimeout(()=>this.textContent='copy',800);};
+
+refresh();
+
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>
